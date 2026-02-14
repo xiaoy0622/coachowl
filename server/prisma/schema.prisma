@@ -1,0 +1,332 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ──── User & Auth ────
+
+model User {
+  id            String   @id @default(cuid())
+  clerkId       String   @unique
+  email         String   @unique
+  firstName     String?
+  lastName      String?
+  phone         String?
+  timezone      String   @default("UTC")
+  role          Role?
+  avatarUrl     String?
+  onboarded     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tutorProfile  TutorProfile?
+  studentProfile StudentProfile?
+
+  // As tutor
+  students       Student[]
+  courses        Course[]
+  availability   Availability[]
+  lessons        Lesson[]       @relation("TutorLessons")
+  bookingSettings BookingSetting?
+  packages       PackageTemplate[]
+  payments       Payment[]
+
+  @@map("users")
+}
+
+enum Role {
+  TUTOR
+  STUDENT
+}
+
+model TutorProfile {
+  id          String  @id @default(cuid())
+  userId      String  @unique
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio         String?
+  slug        String? @unique
+  specialties String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("tutor_profiles")
+}
+
+model StudentProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("student_profiles")
+}
+
+// ──── Student Management (CRM) ────
+
+model Student {
+  id        String   @id @default(cuid())
+  tutorId   String
+  tutor     User     @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  firstName String
+  lastName  String?
+  email     String?
+  phone     String?
+  notes     String?
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tags             StudentTag[]
+  lessonAttendees  LessonAttendee[]
+  bookings         Booking[]
+  studentPackages  StudentPackage[]
+
+  @@map("students")
+}
+
+model Tag {
+  id        String       @id @default(cuid())
+  name      String
+  color     String       @default("#6366f1")
+  tutorId   String
+  createdAt DateTime     @default(now())
+  students  StudentTag[]
+
+  @@unique([name, tutorId])
+  @@map("tags")
+}
+
+model StudentTag {
+  studentId String
+  tagId     String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, tagId])
+  @@map("student_tags")
+}
+
+// ──── Course Types ────
+
+model Course {
+  id            String       @id @default(cuid())
+  tutorId       String
+  tutor         User         @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  durationMin   Int          @default(60)
+  price         Float?
+  currency      String       @default("USD")
+  maxStudents   Int          @default(1)
+  locationType  LocationType @default(ONLINE)
+  location      String?
+  color         String       @default("#6366f1")
+  active        Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  lessons       Lesson[]
+
+  @@map("courses")
+}
+
+enum LocationType {
+  ONLINE
+  IN_PERSON
+  HYBRID
+}
+
+// ──── Availability ────
+
+model Availability {
+  id        String   @id @default(cuid())
+  tutorId   String
+  tutor     User     @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  dayOfWeek Int      // 0 = Sunday, 6 = Saturday
+  startTime String   // "09:00"
+  endTime   String   // "17:00"
+  createdAt DateTime @default(now())
+
+  @@map("availabilities")
+}
+
+// ──── Lessons ────
+
+model Lesson {
+  id            String       @id @default(cuid())
+  tutorId       String
+  tutor         User         @relation("TutorLessons", fields: [tutorId], references: [id], onDelete: Cascade)
+  courseId       String?
+  course        Course?      @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  title         String
+  description   String?
+  startTime     DateTime
+  endTime       DateTime
+  locationType  LocationType @default(ONLINE)
+  location      String?
+  status        LessonStatus @default(SCHEDULED)
+  recurringId   String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  attendees     LessonAttendee[]
+  notes         LessonNote[]
+
+  @@map("lessons")
+}
+
+enum LessonStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model LessonAttendee {
+  id         String           @id @default(cuid())
+  lessonId   String
+  lesson     Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  attendance AttendanceStatus @default(PENDING)
+  createdAt  DateTime         @default(now())
+
+  @@unique([lessonId, studentId])
+  @@map("lesson_attendees")
+}
+
+enum AttendanceStatus {
+  PENDING
+  PRESENT
+  ABSENT
+  LATE
+}
+
+// ──── Lesson Notes ────
+
+model LessonNote {
+  id        String       @id @default(cuid())
+  lessonId  String
+  lesson    Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  attachments Attachment[]
+
+  @@map("lesson_notes")
+}
+
+model Attachment {
+  id        String     @id @default(cuid())
+  noteId    String
+  note      LessonNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  fileName  String
+  fileUrl   String
+  fileType  String
+  fileSize  Int
+  createdAt DateTime   @default(now())
+
+  @@map("attachments")
+}
+
+// ──── Booking ────
+
+model Booking {
+  id         String        @id @default(cuid())
+  tutorId    String
+  studentId  String?
+  student    Student?      @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  guestName  String?
+  guestEmail String?
+  guestPhone String?
+  courseId    String?
+  startTime  DateTime
+  endTime    DateTime
+  status     BookingStatus @default(PENDING)
+  notes      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@map("bookings")
+}
+
+enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model BookingSetting {
+  id                String  @id @default(cuid())
+  tutorId           String  @unique
+  tutor             User    @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  requireApproval   Boolean @default(true)
+  cancellationHours Int     @default(24)
+  bookingLink       String? @unique
+  welcomeMessage    String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("booking_settings")
+}
+
+// ──── Packages & Payments ────
+
+model PackageTemplate {
+  id            String   @id @default(cuid())
+  tutorId       String
+  tutor         User     @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  name          String
+  totalLessons  Int
+  price         Float
+  currency      String   @default("USD")
+  validDays     Int?     // validity in days
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  studentPackages StudentPackage[]
+
+  @@map("package_templates")
+}
+
+model StudentPackage {
+  id              String          @id @default(cuid())
+  studentId       String
+  student         Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  templateId      String
+  template        PackageTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  totalLessons    Int
+  usedLessons     Int             @default(0)
+  expiresAt       DateTime?
+  createdAt       DateTime        @default(now())
+
+  @@map("student_packages")
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  tutorId     String
+  tutor       User          @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  studentId   String?
+  amount      Float
+  currency    String        @default("USD")
+  description String?
+  status      PaymentStatus @default(COMPLETED)
+  paidAt      DateTime      @default(now())
+  createdAt   DateTime      @default(now())
+
+  @@map("payments")
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  REFUNDED
+}
