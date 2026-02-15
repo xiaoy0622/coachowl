@@ -8,7 +8,22 @@
       "Bash(psql:*)",
       "Bash(brew list:*)",
       "Bash(brew services:*)",
-      "Bash(/usr/local/opt/postgresql@16/bin/psql:*)"
+      "Bash(/usr/local/opt/postgresql@16/bin/psql:*)",
+      "Bash(curl:*)",
+      "Bash(lsof:*)",
+      "Bash(xargs kill:*)",
+      "Bash(python3:*)",
+      "Bash(__NEW_LINE_8d2d140c15746609__ echo \"\")",
+      "Bash(__NEW_LINE_5ec265e6aa8f83df__ echo \"\")",
+      "Bash(BASE=\"http://localhost:5173/api\")",
+      "Bash(STUDENT_PKG_ID=\"cmlm6soce000zz1bmsr2q8foa\")",
+      "Bash(__NEW_LINE_b180f3347c489266__ echo \"=== 14. PUT /packages/:id/deduct ===\")",
+      "Bash(__NEW_LINE_64a3e1c724dddf90__ echo \"\")",
+      "Bash(__NEW_LINE_8cc329a345045ef0__ echo \"\")",
+      "Bash(__NEW_LINE_389fb5a97eced651__ echo \"\")",
+      "Bash(__NEW_LINE_8a0980b83a000af3__ echo \"\")",
+      "Bash(__NEW_LINE_7037b5b1811a59cf__ echo \"\")",
+      "Bash(BASE=\"http://localhost:5173/api\" curl -s -X POST \"$BASE/students\" -H \"Content-Type: application/json\"  -d '{\"\"firstName\"\":\"\"Bob\"\",\"\"lastName\"\":\"\"Chen\"\",\"\"email\"\":\"\"bob.chen@test.com\"\",\"\"tags\"\":[\"\"Guitar\"\",\"\"Intermediate\"\"]}' curl -s -X POST \"$BASE/students\" -H \"Content-Type: application/json\"  -d '{\"\"firstName\"\":\"\"Carol\"\",\"\"lastName\"\":\"\"Davis\"\",\"\"email\"\":\"\"carol@test.com\"\",\"\"phone\"\":\"\"+9876543210\"\",\"\"tags\"\":[\"\"Piano\"\",\"\"Advanced\"\"]}' curl -s -X POST \"$BASE/students\" -H \"Content-Type: application/json\"  -d '{\"\"firstName\"\":\"\"David\"\",\"\"lastName\"\":\"\"Lee\"\",\"\"email\"\":\"\"david.lee@test.com\"\",\"\"tags\"\":[\"\"Violin\"\",\"\"Beginner\"\"]}' curl -s -X POST \"$BASE/courses\" -H \"Content-Type: application/json\"  -d '{\"\"name\"\":\"\"Guitar Lesson\"\",\"\"description\"\":\"\"Acoustic guitar basics\"\",\"\"durationMin\"\":45,\"\"price\"\":60,\"\"locationType\"\":\"\"IN_PERSON\"\",\"\"color\"\":\"\"#10b981\"\"}' curl -s -X POST \"$BASE/courses\" -H \"Content-Type: application/json\"  -d '{\"\"name\"\":\"\"Music Theory\"\",\"\"description\"\":\"\"Group music theory class\"\",\"\"durationMin\"\":90,\"\"price\"\":40,\"\"maxStudents\"\":5,\"\"locationType\"\":\"\"ONLINE\"\",\"\"color\"\":\"\"#f59e0b\"\"}' echo \"Seeded 3 more students + 2 more courses\" curl -s \"$BASE/students\")"
     ]
   }
 }

@@ -11,7 +11,8 @@ import {
   SignedIn,
   SignedOut,
   RedirectToSignIn,
-} from "@clerk/clerk-react";
+  IS_DEV_AUTH,
+} from "@/lib/clerk";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import Dashboard from "@/pages/Dashboard";
 import Onboarding from "@/pages/Onboarding";
@@ -27,7 +28,7 @@ import Payments from "@/pages/Payments";
 import Settings from "@/pages/Settings";
 import PublicBooking from "@/pages/PublicBooking";
 
-const clerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const clerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || "fake";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return (
@@ -108,6 +109,11 @@ function ClerkProviderWithRoutes() {
 function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col">
+      {IS_DEV_AUTH && (
+        <div className="bg-amber-100 text-amber-900 px-4 py-1.5 text-center text-xs font-medium">
+          Dev Mode — Clerk auth bypassed, signed in as Dev Tutor
+        </div>
+      )}
       <header className="flex h-14 items-center border-b px-6">
         <span className="text-lg font-bold">CoachOwl</span>
         <nav className="ml-auto flex gap-4">

@@ -1,9 +1,30 @@
-import { clerkMiddleware, requireAuth } from "@clerk/express";
 import { Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/prisma";
 import { AppError } from "./error-handler";
+import {
+  fakeClerkMiddleware,
+  fakeRequireAuth,
+} from "../lib/dev-auth";
 
-export { clerkMiddleware, requireAuth };
+const isDevMode = !process.env.CLERK_SECRET_KEY || process.env.CLERK_SECRET_KEY.startsWith("sk_test_...");
+
+// Conditionally load real Clerk or use fakes
+let realClerkMiddleware: any;
+let realRequireAuth: any;
+
+if (!isDevMode) {
+  // Only require @clerk/express when we have real keys
+  const clerk = require("@clerk/express");
+  realClerkMiddleware = clerk.clerkMiddleware;
+  realRequireAuth = clerk.requireAuth;
+}
+
+export const clerkMiddleware = isDevMode ? fakeClerkMiddleware : realClerkMiddleware;
+export const requireAuth = isDevMode ? fakeRequireAuth : realRequireAuth;
+
+if (isDevMode) {
+  console.log("[auth] Running in DEV MODE — Clerk auth is bypassed");
+}
 
 // Extend Express Request with our user
 declare global {

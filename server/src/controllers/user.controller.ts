@@ -72,7 +72,7 @@ export async function completeOnboarding(
   try {
     const clerkId = getClerkUserId(req);
     if (!clerkId) throw new AppError(401, "Not authenticated");
-    const { role, firstName, lastName, phone, bio, slug } = req.body;
+    const { role, firstName, lastName, phone, bio, slug, specialties, isPublic, interests } = req.body;
 
     if (!role || !["TUTOR", "STUDENT"].includes(role)) {
       throw new AppError(400, "Valid role (TUTOR or STUDENT) is required");
@@ -91,12 +91,16 @@ export async function completeOnboarding(
             create: {
               bio: bio || null,
               slug: slug || null,
+              specialties: specialties || [],
+              isPublic: isPublic ?? false,
             },
           },
         }),
         ...(role === "STUDENT" && {
           studentProfile: {
-            create: {},
+            create: {
+              interests: interests || [],
+            },
           },
         }),
       },

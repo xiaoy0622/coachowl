@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import { clerkMiddleware, loadUser } from "./middleware/auth";
 import { errorHandler } from "./middleware/error-handler";
+import { seedDevUser } from "./lib/dev-auth";
 import { userRoutes } from "./routes/users";
 import { webhookRoutes } from "./routes/webhooks";
 import { studentRoutes } from "./routes/students";
@@ -14,6 +15,8 @@ import { paymentRoutes } from "./routes/payments";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+const isDevMode = !process.env.CLERK_SECRET_KEY || process.env.CLERK_SECRET_KEY.startsWith("sk_test_...");
 
 // Webhook routes must come before JSON parser (raw body needed)
 app.use("/api/webhooks", webhookRoutes);
@@ -31,7 +34,7 @@ app.use(loadUser);
 
 // Health check
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
+  res.json({ status: "ok", devMode: isDevMode, timestamp: new Date().toISOString() });
 });
 
 // Routes
@@ -48,8 +51,20 @@ app.use("/api/payments", paymentRoutes);
 // Error handler (must be last)
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+async function start() {
+  // Seed dev user if in dev mode
+  if (isDevMode) {
+    await seedDevUser();
+  }
+
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+    if (isDevMode) {
+      console.log(`Dev mode active — all requests authenticated as dev user`);
+    }
+  });
+}
+
+start().catch(console.error);
 
 export default app;

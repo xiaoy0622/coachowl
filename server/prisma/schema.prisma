@@ -44,12 +44,13 @@ enum Role {
 }
 
 model TutorProfile {
-  id          String  @id @default(cuid())
-  userId      String  @unique
-  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   bio         String?
-  slug        String? @unique
+  slug        String?  @unique
   specialties String[]
+  isPublic    Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -60,6 +61,7 @@ model StudentProfile {
   id        String   @id @default(cuid())
   userId    String   @unique
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interests String[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
